@@ -134,6 +134,25 @@ describe('POST /orders', () => {
     expect(ctx.coupons.size).toBe(ctx.metrics.accepted);
   });
 
+  it('sheds /recommendations (503) before refusing orders in backpressure mode', async () => {
+    // order ceiling: 1 * 4 = 4 pending; shedding starts above 50% of it (> 2 pending)
+    const { app } = make({ MODE: 'backpressure', DRAIN_TPS: '1', MAX_WAIT_S: '4', PSP_BASE_LATENCY_MS: '500', PSP_TIMEOUT_MS: '2000' });
+    expect((await app.inject({ method: 'GET', url: '/recommendations' })).statusCode).toBe(200);
+    for (let i = 0; i < 3; i++) {
+      const r = await app.inject({ method: 'POST', url: '/orders', payload: body({ customerId: `u${i}` }) });
+      expect(r.statusCode).toBe(202);
+    }
+    expect((await app.inject({ method: 'GET', url: '/recommendations' })).statusCode).toBe(503);
+    const r4 = await app.inject({ method: 'POST', url: '/orders', payload: body({ customerId: 'u3' }) });
+    expect(r4.statusCode).toBe(202); // orders still accepted while recommendations are already shed
+  });
+
+  it('naive mode never sheds /recommendations', async () => {
+    const { app } = make({ MODE: 'naive', PSP_BASE_LATENCY_MS: '500' });
+    for (let i = 0; i < 30; i++) await app.inject({ method: 'POST', url: '/orders', payload: body({ customerId: `u${i}` }) });
+    expect((await app.inject({ method: 'GET', url: '/recommendations' })).statusCode).toBe(200);
+  });
+
   it('reset clears state', async () => {
     const { app, ctx } = make({ MODE: 'naive', PSP_BASE_LATENCY_MS: '5' });
     await app.inject({ method: 'POST', url: '/orders', payload: body() });

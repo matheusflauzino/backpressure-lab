@@ -39,6 +39,8 @@ export class Metrics {
   failedCount = 0;
   pspErrors = 0;
   pspCalls = 0;
+  recommendationsServed = 0;
+  recommendationsShed = 0;
   private withinSla = 0;
   private latencies: number[] = [];
   private pspCallRate: RateCounter;
@@ -86,6 +88,8 @@ export class Metrics {
       failed: this.failedCount,
       pending: this.accepted - this.paidCount - this.failedCount,
       paidPerSec: this.paidRate.perSec(),
+      recommendationsServed: this.recommendationsServed,
+      recommendationsShed: this.recommendationsShed,
       pspCalls: this.pspCalls,
       pspCallsPerSec: this.pspCallRate.perSec(),
       pspErrors: this.pspErrors,
@@ -104,6 +108,8 @@ export class Metrics {
     this.failedCount = 0;
     this.pspErrors = 0;
     this.pspCalls = 0;
+    this.recommendationsServed = 0;
+    this.recommendationsShed = 0;
     this.withinSla = 0;
     this.latencies = [];
     this.pspCallRate.clear();

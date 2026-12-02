@@ -17,5 +17,7 @@ services:
     environment:
       - NAIVE_URL=http://app-naive:3000
       - BP_URL=http://app-bp:3000
+    volumes:
+      - ./reports:/app/reports
     entrypoint: ["npx", "tsx", "load/run.ts"]
     depends_on: [app-naive, app-bp]

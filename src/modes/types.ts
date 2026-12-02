@@ -8,6 +8,8 @@ export interface ModeController {
   name: 'naive' | 'backpressure';
   /** Called by POST /orders before touching coupons or orders. */
   admit(): Admission;
+  /** Optional features (recommendations) are shed while this is true. */
+  degraded(): boolean;
   /** A new item was enqueued. */
   kick(): void;
   /** Payments currently being processed by the consumer. */

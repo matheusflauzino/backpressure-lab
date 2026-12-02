@@ -36,6 +36,8 @@ export function createBackpressureMode({ cfg, queue, paymentDeps }: ModeDeps): M
       }
       return { ok: true };
     },
+    // Shed optional work well before refusing orders: at SHED_RATIO of the wait ceiling.
+    degraded: () => (queue.length + inflight) / cfg.drainTps > cfg.maxWaitS * cfg.shedRatio,
     kick: pump,
     inflight: () => inflight,
     stop: () => clearInterval(timer),

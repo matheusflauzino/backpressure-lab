@@ -21,6 +21,7 @@ export function createNaiveMode({ cfg, queue, paymentDeps }: ModeDeps): ModeCont
   return {
     name: 'naive',
     admit: () => ({ ok: true }),
+    degraded: () => false, // no control: never sheds anything
     kick: pump,
     inflight: () => inflight,
     stop: () => {},

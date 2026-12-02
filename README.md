@@ -93,6 +93,9 @@ Flags do `load/run.ts`:
 | `--compare` | | Reseta, roda o mesmo cenário nos dois alvos (em sequência, para não competirem por CPU) e imprime a tabela comparativa |
 | `--drain=<s>` | `15` | Espera, depois da carga, para os pedidos em voo se resolverem (0 desliga) |
 | `--no-reset` | | Não chama `POST /admin/reset` antes de rodar |
+| `--respect-retry-after` | | Cliente bem-comportado: ao receber `429`, espera o `Retry-After` (+ jitter de até 20%) e tenta de novo, até 3 vezes |
+| `--recs=<n>` | `0.5` | Requisições a `GET /recommendations` disparadas por pedido (tráfego opcional que deve ser degradado primeiro) |
+| `--report=<arquivo>` | | Grava o resumo final em CSV (extensão `.csv`) ou markdown (qualquer outra). No Compose, `./reports` é montado no container |
 
 URLs dos alvos: `NAIVE_URL` / `BP_URL` (padrão `http://localhost:3001` / `:3002`; no Compose já apontam para os serviços).
 
@@ -196,6 +199,7 @@ test/                domínio, PSP, pagamento e rotas
 | `GET /metrics` | Foto das métricas (JSON) | `200` |
 | `GET /dashboard` | Página HTML com polling de `/metrics` a cada 1 s | `200` |
 | `POST /admin/reset` | Zera fila, pedidos, cupons, PSP e métricas | `204` |
+| `GET /recommendations` | Endpoint opcional, o primeiro a ser degradado (load shedding) | `200`; `503` + `Retry-After` quando o modo `backpressure` está sob pressão |
 | `GET /health` | Liveness | `200` |
 
 Corpo do `POST /orders`:
@@ -228,6 +232,7 @@ Variáveis de ambiente, todas com padrão para a escala 1:10:
 | `PAYMENT_MAX_ATTEMPTS` | `3` | Tentativas por pagamento, iguais nos dois modos |
 | `DRAIN_TPS` | `32` | Ritmo do consumidor em `backpressure` (80% do PSP) |
 | `MAX_WAIT_S` | `10` | Espera estimada acima da qual a API recusa com `429` |
+| `SHED_RATIO` | `0.5` | Fração do teto de espera (`MAX_WAIT_S`) a partir da qual `/recommendations` passa a dar `503` |
 | `NAIVE_MAX_CONCURRENCY` | `500` | Teto de concorrência do consumidor ingênuo |
 | `BP_MAX_CONCURRENCY` | `3` | Concorrência fixa do consumidor em `backpressure` |
 | `SLA_S` | `15` | Pedido confirmado dentro desse prazo conta como "no prazo" |
@@ -244,9 +249,26 @@ Para experimentar, mude `DRAIN_TPS` e `MAX_WAIT_S` no `docker-compose.yml` (serv
 - Os números absolutos não valem para produção.
 - O relógio de parede pode andar para trás (visto no WSL2). Por isso o código usa um relógio monotônico (`src/clock.ts`) em vez de `Date.now()`.
 
-## Fora desta versão (ADR, F6 opcional)
+## Load shedding e clientes que respeitam `Retry-After`
 
-Load shedding de `GET /recommendations`, flag do script para respeitar `Retry-After` e relatório final em CSV/markdown.
+**`GET /recommendations`** é o endpoint opcional que se sacrifica primeiro. No modo `backpressure` ele responde `503` quando a espera estimada passa de `SHED_RATIO × MAX_WAIT_S` (50% do teto por padrão), ou seja, **antes** de qualquer `POST /orders` ser recusado com `429`. No `naive` nada é degradado. No `stress`, o `backpressure` devolveu `503` em ~2270 de ~2450 chamadas a `/recommendations`, enquanto continuava aceitando ~32 pedidos/s.
+
+**`--respect-retry-after`** mostra o custo de ser um bom cidadão num modelo aberto: o cliente que obedece o `Retry-After` reenvia o pedido, então a API vê *mais* requisições, não menos. No `stress` com `bp` (mesma carga, `--respect-retry-after`):
+
+| | sem a flag | com a flag |
+| --- | --- | --- |
+| `202` aceitos | 2340 | 2551 |
+| `429` vistos pela API | 2560 | 11705 |
+| Retries dos clientes | n/a | 9357 |
+| Desistências após 3 retries | n/a | 2348 |
+| Fila / mensagem mais antiga (pico) | 320 / 10,0 s | 320 / 10,0 s |
+| Erros do PSP | 0 | 0 |
+
+O backpressure protege o PSP e a fila igualmente nos dois casos; o que muda é que parte dos pedidos recusados acaba entrando quando a fila abre espaço (+211 aceitos), ao custo de ~4,5× mais tráfego de `429`. Um `429` barato de servir é o que torna isso aceitável.
+
+## Relatório
+
+`--report=reports/stress.md` (ou `.csv`) grava a tabela comparativa final, com cenário, data, alvos e parâmetros do cliente. A pasta `reports/` está no `.gitignore`.
 
 ## Próximos passos
 

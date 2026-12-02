@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-F0–F5 of the ADR are implemented (F6 optional extras are not). `docs/adr/ADR-001 ...md` (Portuguese) is the source of truth for scope and requirements; `README.md` has the measured `stress` results and where they diverged from the ADR's hypotheses. Update the ADR/README if behavior changes.
+F0–F6 of the ADR are implemented. `docs/adr/ADR-001 ...md` (Portuguese) is the source of truth for scope and requirements; `README.md` has the measured `stress` results and where they diverged from the ADR's hypotheses. Update the ADR/README if behavior changes.
 
 ## What this is
 
@@ -31,7 +31,7 @@ npx vitest run test/flow.test.ts -t "PspSim"   # single file / test name
 npm run typecheck                          # tsc --noEmit (no linter configured)
 npm run start:naive                        # :3001
 npm run start:bp                           # :3002
-npm run load -- --scenario=stress --compare   # also --target=naive|bp, --drain=<s>, --no-reset
+npm run load -- --scenario=stress --compare   # also --target=naive|bp, --drain=<s>, --no-reset, --respect-retry-after, --recs=<n>, --report=reports/x.md|csv
 docker compose up --build -d
 docker compose run --rm loadtest --scenario=stress --compare   # profile "tools"
 ```

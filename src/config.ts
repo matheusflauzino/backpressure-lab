@@ -12,6 +12,7 @@ export interface Config {
   maxWaitS: number;
   naiveMaxConcurrency: number;
   bpMaxConcurrency: number;
+  shedRatio: number;
   slaS: number;
   couponTtlS: number;
   logRequests: boolean;
@@ -40,6 +41,7 @@ export function loadConfig(env: Env = process.env): Config {
     maxWaitS: num(env, 'MAX_WAIT_S', 10),
     naiveMaxConcurrency: num(env, 'NAIVE_MAX_CONCURRENCY', 500),
     bpMaxConcurrency: num(env, 'BP_MAX_CONCURRENCY', 3),
+    shedRatio: num(env, 'SHED_RATIO', 0.5),
     slaS: num(env, 'SLA_S', 15),
     couponTtlS: num(env, 'COUPON_TTL_S', 120),
     logRequests: env.LOG_REQUESTS === '1',
