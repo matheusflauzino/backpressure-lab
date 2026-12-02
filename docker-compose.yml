@@ -1,0 +1,21 @@
+services:
+  app-naive:
+    build: .
+    environment:
+      - MODE=naive
+    ports: ["3001:3000"]
+    cpus: 1
+  app-bp:
+    build: .
+    environment:
+      - MODE=backpressure
+    ports: ["3002:3000"]
+    cpus: 1
+  loadtest:
+    build: .
+    profiles: ["tools"]
+    environment:
+      - NAIVE_URL=http://app-naive:3000
+      - BP_URL=http://app-bp:3000
+    entrypoint: ["npx", "tsx", "load/run.ts"]
+    depends_on: [app-naive, app-bp]

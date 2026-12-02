@@ -1,0 +1,23 @@
+{
+  "name": "backpressure-poc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "start:naive": "MODE=naive PORT=3001 tsx src/server.ts",
+    "start:bp": "MODE=backpressure PORT=3002 tsx src/server.ts",
+    "load": "tsx load/run.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "fastify": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}
